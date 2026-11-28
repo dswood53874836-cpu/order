@@ -122,10 +122,10 @@ function draw(model,options={}){
    const visibleHeight=options.crop?Math.min(H,contentHeight):H;
    canvas.setAttribute('viewBox','0 0 '+W+' '+visibleHeight);canvas.setAttribute('width',W);canvas.setAttribute('height',visibleHeight);canvas.setAttribute('xmlns','http://www.w3.org/2000/svg');
    ctx=svgContext(canvas,measurement);
-  }else{canvas=document.createElement('canvas');const inset=options.clipboard?27:0;
-   canvas.width=(W-2*inset)*3;canvas.height=options.clipboard?Math.ceil((contentBottom+10)*3):H*3;
+  }else{canvas=document.createElement('canvas');const inset=options.trimImage?27:0;
+   canvas.width=(W-2*inset)*3;canvas.height=options.trimImage?Math.ceil((contentBottom+10)*3):H*3;
    ctx=canvas.getContext('2d');ctx.scale(3,3);
-   if(options.clipboard)ctx.translate(-inset,-16);}
+   if(options.trimImage)ctx.translate(-inset,-16);}
   ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
   ctx.fillStyle='#24382d';ctx.textAlign='left';ctx.textBaseline='top';font(ctx,HEADER.title,600);ctx.fillText(model.type,M,32);
   font(ctx,HEADER.label);ctx.fillText('수신처',M,59);
@@ -157,10 +157,10 @@ function draw(model,options={}){
    });
   });
   // Empty guide rows are visual space only and never receive document numbers.
-  if(!options.clipboard&&layout.pages.length===1)while(y+37<=Math.min(BOTTOM,layout.start+333)){let cx=M;COLS.forEach(w=>{rect(ctx,cx,y,w,37);cx+=w;});y+=37;}
+  if(!options.trimImage&&layout.pages.length===1)while(y+37<=Math.min(BOTTOM,layout.start+333)){let cx=M;COLS.forEach(w=>{rect(ctx,cx,y,w,37);cx+=w;});y+=37;}
   // Draw group boundaries last so merged No./label cells and thin cell borders cannot cover them.
   ctx.fillStyle='#435b4a';groupSeparators.forEach(boundary=>ctx.fillRect(M,boundary-1.75,W-2*M,3.5));
-  if(!options.clipboard){font(ctx,9);ctx.fillStyle='#6b7c70';ctx.textAlign='right';ctx.textBaseline='top';ctx.fillText((pageIndex+1)+' / '+layout.pages.length,W-M,1084);}
+  if(!options.trimImage){font(ctx,9);ctx.fillStyle='#6b7c70';ctx.textAlign='right';ctx.textBaseline='top';ctx.fillText((pageIndex+1)+' / '+layout.pages.length,W-M,1084);}
   canvas.setAttribute('role','img');canvas.setAttribute('aria-label',model.type+' '+(pageIndex+1)+'페이지. 현장 '+(model.site||'미입력')+'. 제품 '+model.groups.reduce((n,g)=>n+g.rows.length,0)+'개.');
   return canvas;
  });
@@ -181,7 +181,8 @@ function zip(files){
  const end=binaryHeader(22);end.v.setUint32(0,0x06054b50,true);end.v.setUint16(8,files.length,true);end.v.setUint16(10,files.length,true);end.v.setUint32(12,centralSize,true);end.v.setUint32(16,offset,true);
  return new Blob([...local,...central,end.a],{type:'application/zip'});
 }
-async function saveJpg(pages,model){
+async function saveJpg(model){
+ const pages=draw(model,{trimImage:true});
  const base=filename(model);
  if(pages.length===1){download(await jpeg(pages[0]),base+'.jpg');return 'JPG 다운로드를 시작했습니다.';}
  const files=[];for(let i=0;i<pages.length;i++)files.push({name:base+'_'+String(i+1).padStart(2,'0')+'.jpg',bytes:new Uint8Array(await(await jpeg(pages[i])).arrayBuffer())});
@@ -194,7 +195,7 @@ function copyImage(model){
  const snapshot=JSON.parse(JSON.stringify(model));let pageCount=1,reduced=false;
  // Start clipboard.write inside the click gesture; create the PNG asynchronously.
  const imagePromise=Promise.resolve(document.fonts?.ready).then(async()=>{
-  const pages=draw(snapshot,{clipboard:true});pageCount=pages.length;
+  const pages=draw(snapshot,{trimImage:true});pageCount=pages.length;
   if(pageCount===1)return png(pages[0]);
   const width=Math.max(...pages.map(page=>page.width));
   const height=pages.reduce((total,page)=>total+page.height,0);

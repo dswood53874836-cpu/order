@@ -307,10 +307,10 @@ if(exporting||el.disabled)return;
 exporting=true;el.disabled=true;
 try{
 if(el.dataset.export==='이미지 복사'){showStatus('이미지를 복사하고 있습니다…');showStatus(await OrderOutput.copyImage(getModel()));return;}
-await document.fonts.ready;const model=getModel();const pages=OrderOutput.draw(model);
-if(el.dataset.export==='JPG 저장'){showStatus(await OrderOutput.saveJpg(pages,model));}
+await document.fonts.ready;const model=getModel();
+if(el.dataset.export==='JPG 저장'){showStatus(await OrderOutput.saveJpg(model));}
 else if(el.dataset.export==='Word 저장'){const blob=WordWriter.build(model);OrderOutput.download(blob,OrderOutput.filename(model)+'.docx');showStatus('Word 파일(.docx) 다운로드를 시작했습니다.');}
-else if(el.dataset.export==='종이 인쇄'){showStatus('인쇄창에서 프린터와 용지 설정을 확인하세요.');await OrderOutput.print(pages,model);}
+else if(el.dataset.export==='종이 인쇄'){showStatus('인쇄창에서 프린터와 용지 설정을 확인하세요.');await OrderOutput.print(OrderOutput.draw(model),model);}
 }catch(error){showStatus(el.dataset.export==='이미지 복사'&&['NotAllowedError','SecurityError'].includes(error.name)?'이미지 복사 권한이 필요합니다. 브라우저에서 허용하거나 JPG 저장을 이용해 주세요.':error.message||'출력 중 오류가 발생했습니다.');}finally{exporting=false;el.disabled=false;}
 });
 root.querySelector('[data-action="sample"]').onclick=()=>{
